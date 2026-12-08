@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "Root shop metadata and configuration for Chittabilas",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "adminClaimed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tagline", "ownerUid", "ownerEmail", "adminClaimed", "createdAt", "updatedAt"]
+    },
+    "ShopMember": {
+      "title": "ShopMember",
+      "description": "Authorized Google Auth device/member linked to the shop",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["owner", "member"] },
+        "approvedEmailId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "uid", "email", "role", "createdAt"]
+    },
+    "ApprovedEmail": {
+      "title": "ApprovedEmail",
+      "description": "Email allowlist entries approved by shop admin for device sync",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "addedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "email", "addedByUid", "createdAt"]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "In-app shop staff and admin login accounts with scrypt password hashes",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "staff"] },
+        "passwordHash": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "username", "displayName", "role", "passwordHash", "active", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "English A-to-Z product category shared across all users",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "name", "createdBy", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Shop inventory item with optional expiry date and seller attribution",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "buyingPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "reorderThreshold": { "type": "number" },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "barcode": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "lastSoldBy": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "category", "brand", "productName", "buyingPrice", "sellingPrice", "stock", "reorderThreshold", "expiryDate", "lastSoldBy", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Completed cash or credit/partial due sale transaction with seller username",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "quantity": { "type": "number" },
+        "buyingPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "dueAmount": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["cash", "due"] },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "soldBy": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "productId", "productName", "category", "brand", "quantity", "buyingPrice", "sellingPrice", "totalAmount", "paidAmount", "dueAmount", "paymentMode", "customerName", "customerPhone", "soldBy", "createdAt"]
+    },
+    "CustomerDue": {
+      "title": "CustomerDue",
+      "description": "Pending customer due ledger record",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "totalDue": { "type": "number" },
+        "lastUpdatedBy": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "customerName", "customerPhone", "totalDue", "lastUpdatedBy", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Accounts ledger entry for cash sales, due collections, and shop expenses",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["sale", "due_collection", "expense"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "amount": { "type": "number" },
+        "profitAmount": { "type": "number" },
+        "recordedBy": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "type", "title", "amount", "profitAmount", "recordedBy", "relatedId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Root shop configuration document"
+    },
+    "/shops/{shopId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/ShopMember" },
+      "description": "Authorized Google Auth members for the shop"
+    },
+    "/shops/{shopId}/approvedEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/ApprovedEmail" },
+      "description": "Admin-approved emails allowed to join the shop"
+    },
+    "/shops/{shopId}/staffUsers/{username}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Staff and admin operator credentials (scrypt hashed)"
+    },
+    "/shops/{shopId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Shared English product categories"
+    },
+    "/shops/{shopId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Shared shop inventory products"
+    },
+    "/shops/{shopId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Shared sales transactions with seller attribution"
+    },
+    "/shops/{shopId}/dues/{dueId}": {
+      "schema": { "$ref": "#/entities/CustomerDue" },
+      "description": "Customer credit and pending due records"
+    },
+    "/shops/{shopId}/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Accounts ledger for cash sales, due collections, and expenses"
+    }
+  }
+}
