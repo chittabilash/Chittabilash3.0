@@ -42,7 +42,7 @@ import { ProductModal } from './components/ProductModal';
 import { SaleModal } from './components/SaleModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 
-const LOGO_SRC = '/assets/aistudio/file_00000000bb248211a708437527936097_e7f0e2c8.png';
+const LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/file_00000000bb248211a708437527936097_e7f0e2c8.png`;
 
 export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);

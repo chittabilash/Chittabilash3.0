@@ -5,7 +5,17 @@ import { auth, googleProvider } from '../firebase';
 import { createOrUpdateStaffUser, getStaffUser } from '../services/firestoreService';
 import type { OperatorSession } from '../types';
 
-const LOGO_SRC = '/assets/aistudio/file_00000000bb248211a708437527936097_e7f0e2c8.png';
+const LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/file_00000000bb248211a708437527936097_e7f0e2c8.png`;
+
+async function parseJsonSafe<T>(res: Response): Promise<T | null> {
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) return null;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
 
 interface AuthGateScreenProps {
   firebaseUser: User | null;
@@ -35,8 +45,9 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
 
   useEffect(() => {
     fetch('/api/auth/env-admin-status')
-      .then((r) => r.json())
+      .then((r) => parseJsonSafe<{ hasEnvAdmin?: boolean; defaultAdminUsername?: string }>(r))
       .then((d) => {
+        if (!d) return;
         setHasEnvAdmin(Boolean(d.hasEnvAdmin));
         if (d.defaultAdminUsername) {
           setDefaultAdminId(d.defaultAdminUsername);
@@ -52,7 +63,14 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google সাইন-ইন করতে সমস্যা হয়েছে।');
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('unauthorized-domain')) {
+        setError(
+          `এই ডোমেইনটি (${window.location.hostname}) Firebase-এ অনুমোদিত নয়। Firebase Console → Authentication → Settings → Authorized domains-এ ডোমেইনটি যোগ করুন।`
+        );
+      } else {
+        setError(msg || 'Google সাইন-ইন করতে সমস্যা হয়েছে।');
+      }
     } finally {
       setBusy(false);
     }
@@ -72,8 +90,13 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: setupPassword, isFirstRunSetup: true }),
       });
-      const hashData = await hashRes.json();
-      if (!hashRes.ok) {
+      const hashData = await parseJsonSafe<{ passwordHash?: string; error?: string }>(hashRes);
+      if (!hashData) {
+        throw new Error(
+          'এই সাইটটি স্ট্যাটিক হোস্টিংয়ে (যেমন GitHub Pages) চলছে, তাই ব্যাকএন্ড লগইন API পাওয়া যায়নি। সম্পূর্ণ ফিচারসহ চালাতে AI Studio Publish বা Node সার্ভার ব্যবহার করুন।'
+        );
+      }
+      if (!hashRes.ok || !hashData.passwordHash) {
         throw new Error(hashData.error || 'পাসওয়ার্ড সেট করতে সমস্যা হয়েছে।');
       }
 
@@ -96,9 +119,13 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
           storedUser,
         }),
       });
-      const loginData = await loginRes.json();
-      if (!loginRes.ok) {
-        throw new Error(loginData.error || 'লগইন সম্পন্ন হয়নি।');
+      const loginData = await parseJsonSafe<{
+        user?: { username: string; displayName: string; role: 'admin' | 'staff' };
+        token?: string;
+        error?: string;
+      }>(loginRes);
+      if (!loginRes.ok || !loginData?.user || !loginData.token) {
+        throw new Error(loginData?.error || 'লগইন সম্পন্ন হয়নি।');
       }
       await onRefreshAccess();
       onOperatorLogin({
@@ -134,8 +161,17 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
           storedUser,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = await parseJsonSafe<{
+        user?: { username: string; displayName: string; role: 'admin' | 'staff' };
+        token?: string;
+        error?: string;
+      }>(res);
+      if (!data) {
+        throw new Error(
+          'এই লিঙ্কটি স্ট্যাটিক হোস্টিংয়ে (GitHub Pages) চলছে, যেখানে ব্যাকএন্ড সার্ভার সক্রিয় নয়। পুরো অ্যাপ চালাতে Node সার্ভার বা AI Studio Publish লিঙ্ক ব্যবহার করুন।'
+        );
+      }
+      if (!res.ok || !data.user || !data.token) {
         throw new Error(data.error || 'ভুল আইডি অথবা পাসওয়ার্ড।');
       }
       onOperatorLogin({
